@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url, list, hasPage } from '../../lib';
+const items = await list('projects');
+---
+<Base title="專題與實作" section="projects">
+  <div class="w top"><h1>專題與實作</h1><p class="soft">每一篇都寫當時要解決什麼、怎麼做、怎麼確認它會通，還有卡在哪裡。</p></div>
+  <ul class="w list">{items.map((p) => <li><h2>{hasPage(p) ? <a href={url(`projects/${p.id}/`)}>{p.data.title}</a> : p.data.title}</h2><div>{p.data.status !== '完成' && <p>{p.data.status === '構思中' ? '題目構思中' : p.data.status}</p>}<p class={p.data.status === '構思中' ? 'soft' : undefined}>{p.data.summary}</p>{hasPage(p) && <p><a href={url(`projects/${p.id}/`)}>讀這篇實作</a></p>}</div></li>)}</ul>
+</Base>

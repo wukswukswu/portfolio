@@ -1,0 +1,24 @@
+---
+import '../styles/site.css';
+import { url } from '../lib';
+const { title, description = '從網路開始，走向系統整合與雲端的學習歷程。', section = '' } = Astro.props;
+const nav = [['', '首頁', 'home'], ['projects/', '專題與實作', 'projects'], ['journey/', '學習歷程', 'journey'], ['notes/', '技術筆記', 'notes'], ['about/', '關於我', 'about']];
+---
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title ? `${title}｜網工學習歷程` : '網工學習歷程'}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title || '網工學習歷程'} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23587f70'/%3E%3Cpath d='M16 6v20M8 11h16M10 16h12' stroke='%23f8f9f5' stroke-width='2.5'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500;600&display=swap" />
+  </head>
+  <body>
+    <header><div class="w"><a class="logo" href={url()}>網工學習歷程</a><nav aria-label="主選單">{nav.map(([p, t, id]) => <a href={url(p)} class={id === 'home' ? 'to-home' : undefined} aria-current={section === id ? 'page' : undefined}>{t}</a>)}</nav></div></header>
+    <main><slot /></main>
+    <footer><div class="w soft">文章用 Markdown 寫，檢查通過後自動上線。</div></footer>
+  </body>
+</html>

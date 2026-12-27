@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import Scene from '../components/Scene.astro';
+import { url, list, hasPage } from '../lib';
+const [lead, ...rest] = await list('projects');
+const journey = await list('journey');
+---
+<Base title="" section="home">
+  <div class="scene"><Scene /><h1>把看不見的連線，<br />慢慢看清楚。</h1></div>
+  <section class="w intro"><h2>從網路開始，走向系統整合與雲端</h2><div><p>我在網路工程班，從一個封包怎麼送出去開始學，接著是虛擬機、Linux、路由器，最近走到容器與自動部署。</p><p class="soft">這裡收著我做過的東西，和做的時候怎麼想、卡在哪裡、最後怎麼解決。</p></div></section>
+  <section class="pale"><div class="w"><h2>專題與實作</h2><div class="works">
+    {[lead, ...rest].filter(Boolean).map((p, i) => <div class={i === 0 ? 'lead' : undefined}><h3>{hasPage(p) ? <a href={url(`projects/${p.id}/`)}>{p.data.title}</a> : p.data.title}</h3><p class="soft">{p.data.status === '構思中' ? '題目構思中' : p.data.summary}</p></div>)}
+  </div></div></section>
+  <section class="w path"><h2>一路學過來的</h2><ol>{journey.map((s) => <li><span class="serif">{s.data.title}</span><span class="soft">{s.data.summary}</span></li>)}</ol><a href={url('journey/')}>讀完整的學習歷程</a></section>
+</Base>

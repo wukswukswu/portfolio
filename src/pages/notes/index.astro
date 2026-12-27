@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url, list, hasPage } from '../../lib';
+const notes = await list('notes');
+const topics = [...new Set(notes.map((n) => n.data.topic))];
+---
+<Base title="技術筆記" section="notes">
+  <div class="w top"><h1>技術筆記</h1><p class="soft">把上課聽到的，用自己看得懂的話再說一次。</p></div>
+  <div class="w nt">{topics.map((t) => <section><h2>{t}</h2><ul>{notes.filter((n) => n.data.topic === t).map((n) => <li><h3>{hasPage(n) ? <a href={url(`notes/${n.id}/`)}>{n.data.title}</a> : n.data.title}</h3><p class="soft">{n.data.summary}</p></li>)}</ul></section>)}</div>
+</Base>

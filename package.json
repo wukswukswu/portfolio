@@ -1,0 +1,14 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.23.4" },
+  "scripts": {
+    "dev": "astro dev",
+    "check": "node scripts/check.mjs",
+    "build": "astro build",
+    "links": "node scripts/links.mjs",
+    "test": "npm run check && npm run build && npm run links"
+  },
+  "dependencies": { "astro": "7.5.3" }
+}

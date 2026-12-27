@@ -1,0 +1,12 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import NatMap from '../../components/NatMap.astro';
+import { url, list, hasPage } from '../../lib';
+export async function getStaticPaths() {
+  return (await list('projects')).filter(hasPage).map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+---
+<Base title={p.data.title} description={p.data.summary} section="projects"><article class="w art prose"><div class="top" style="padding-bottom:0"><p style="margin:0"><a href={url('projects/')}>專題與實作</a></p><h1 set:html={p.data.title.replace('，', '，<wbr>')} />{p.data.kind && <p class="soft">{p.data.kind}</p>}</div>{p.data.diagram === 'nat' && <NatMap />}<Content /></article></Base>

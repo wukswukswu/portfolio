@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import { list } from '../lib';
+const steps = await list('journey');
+---
+<Base title="學習歷程" section="journey">
+  <div class="w top"><h1>學習歷程</h1><p class="soft">每一段都接著上一段。先懂封包怎麼走，才知道機器為什麼連不上，最後才放心把工作交給自動化。</p></div>
+  <ol class="w st">{steps.map(({ data: d }) => <li><div><h2>{d.title}</h2><p class="soft">{d.summary}</p></div><dl><dt>學了什麼</dt><dd>{d.learned}</dd>{d.made && <><dt>做出什麼</dt><dd>{d.made}</dd></>}<dt>學會了什麼</dt><dd>{d.gained}</dd></dl></li>)}</ol>
+</Base>

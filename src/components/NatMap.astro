@@ -1,0 +1,13 @@
+---
+// 可切換三種 NAT 的拓樸圖
+---
+<div class="map"><div role="group" aria-label="切換 NAT 類型"><button id="t0">PAT</button><button id="t1">Dynamic NAT</button><button id="t2">Static NAT</button></div><p id="say" aria-live="polite"></p><svg viewBox="0 0 440 392" role="img" aria-label="簡化的網路拓樸圖，粗線是目前封包走的路"><g id="net"></g></svg><p class="soft" style="font-size:14px">簡化圖，省略 R3 與 R6。</p></div>
+<script is:inline>{
+const $=i=>document.getElementById(i);
+const N={www:[70,62,'WWW 伺服器','200.200.200.200','s'],inet:[220,62,'外部路由器','','r'],user:[370,62,'外部使用者','','p'],r1:[220,195,'R1','','r'],r2:[370,195,'R2','','r'],v12:[70,318,'VLAN 12','10.1.12.17','p'],v13:[220,318,'VLAN 13','10.1.13.25','p'],dmz:[370,318,'DMZ 伺服器','172.16.100.102','s']};
+const E=[['www','inet'],['inet','user'],['inet','r1'],['r1','r2'],['r1','v12'],['r1','v13'],['r2','dmz']];
+const M=[[['v12','r1','inet','www'],'VLAN 12 的電腦共用 R1 對外的 IP，用不同編號分辨是誰。10.1.12.17 會變成 193.16.1.254。'],[['v13','r1','inet','www'],'VLAN 13 的電腦從位址池拿一個公有 IP。10.1.13.25 會變成 171.69.233.210。'],[['user','inet','r1','r2','dmz'],'外部使用者連 171.69.233.209，R1 固定轉給 DMZ 的 172.16.100.102。']];
+const ico=(k,x,y)=>k=='r'?`<circle cx="${x}" cy="${y}" r="21"/><path d="M${x-10} ${y}h20M${x} ${y-10}v20"/>`:k=='s'?`<path d="M${x-14} ${y-21}h28v42h-28zM${x-7} ${y-12}h14M${x-7} ${y-4}h14"/>`:`<path d="M${x-21} ${y-19}h42v28h-42zM${x} ${y+9}v9M${x-12} ${y+18}h24"/>`;
+const draw=m=>{const p='M'+M[m][0].map(k=>N[k].slice(0,2).join(' ')).join('L');$('net').innerHTML='<g stroke="var(--soft)" stroke-width="1.5">'+E.map(([a,b])=>`<path d="M${N[a][0]} ${N[a][1]}L${N[b][0]} ${N[b][1]}"/>`).join('')+`</g><path d="${p}" fill="none" stroke="var(--sun)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${p}" fill="none" stroke="var(--green)" stroke-width="2"/>`+Object.values(N).map(([x,y,t,ip,k])=>`<g fill="var(--bg)" stroke="var(--green)" stroke-width="1.8">${ico(k,x,y)}</g>`+(k=='r'?`<text x="${x+(t[0]=='R'?27:0)}" y="${y+(t[0]=='R'?-12:-30)}" text-anchor="${t[0]=='R'?'start':'middle'}">${t}</text>`:`<text x="${x}" y="${y+40}" text-anchor="middle">${t}</text>`)+(ip?`<text class="ip" x="${x}" y="${y+58}" text-anchor="middle">${ip}</text>`:'')).join('');$('say').textContent=M[m][1];M.forEach((_,i)=>$('t'+i).setAttribute('aria-pressed',i==m))};
+M.forEach((_,i)=>$('t'+i).onclick=()=>draw(i));draw(0);
+}</script>

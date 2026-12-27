@@ -1,0 +1,11 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url, list, hasPage } from '../../lib';
+export async function getStaticPaths() {
+  return (await list('notes')).filter(hasPage).map((n) => ({ params: { id: n.id }, props: { n } }));
+}
+const { n } = Astro.props;
+const { Content } = await render(n);
+---
+<Base title={n.data.title} description={n.data.summary} section="notes"><article class="w art prose"><div class="top" style="padding-bottom:10px"><p style="margin:0"><a href={url('notes/')}>技術筆記</a></p><h1>{n.data.title}</h1><p class="soft">{n.data.summary}</p></div><Content /></article></Base>
