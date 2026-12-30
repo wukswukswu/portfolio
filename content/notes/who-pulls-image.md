@@ -1,8 +1,8 @@
 ---
 title: "Image 到底是誰下載的"
-topic: "雲端與容器"
+topic: "容器與 K8s"
 summary: "是節點上的 Container Runtime，不是 API Server。"
-order: 18
+order: 24
 ---
 
 ## 從一行指令到容器跑起來

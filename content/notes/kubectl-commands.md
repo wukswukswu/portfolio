@@ -1,8 +1,8 @@
 ---
 title: "找不到 Pod，先想 namespace"
-topic: "雲端與容器"
+topic: "容器與 K8s"
 summary: "kubectl 預設只看目前的 namespace。加上 -A，才會列出全部。"
-order: 19
+order: 25
 ---
 
 kubectl 是跟 API Server 溝通的工具，查詢和操作都靠它。

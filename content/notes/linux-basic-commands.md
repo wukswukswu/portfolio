@@ -2,7 +2,7 @@
 title: "每天都會打的 Linux 指令"
 topic: "Linux"
 summary: "檔案、服務、開關機，還有登出之後讓工作繼續跑的方法。"
-order: 10
+order: 11
 ---
 
 ## 檔案和目錄

@@ -2,7 +2,7 @@
 title: "在一台筆電裡，蓋一座機房"
 topic: "虛擬化"
 summary: "用兩層虛擬化練習 vSphere：外層的 VM 當主機，裡面再開 VM。"
-order: 13
+order: 14
 ---
 
 ## 目標

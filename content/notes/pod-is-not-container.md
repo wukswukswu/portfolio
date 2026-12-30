@@ -1,8 +1,8 @@
 ---
 title: "Pod 不等於容器"
-topic: "雲端與容器"
+topic: "容器與 K8s"
 summary: "Pod 是 K8s 最小的單位，容器住在裡面。它不會自己復原，要交給控制器照顧。"
-order: 17
+order: 23
 ---
 
 ## Pod 和容器

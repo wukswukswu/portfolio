@@ -2,7 +2,7 @@
 title: "替 AD 網域改名字"
 topic: "虛擬化"
 summary: "先在 DNS 建好新網域，再用 rendom 一步一步改，最後更新群組原則。"
-order: 15
+order: 16
 ---
 
 這是在練習環境做的，步驟參考了[這支教學影片](https://www.youtube.com/watch?v=YEy887PUxGU)。例子是把 `vmlabold.local` 改成 `vmlabnew.local`。

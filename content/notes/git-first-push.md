@@ -2,7 +2,7 @@
 title: "第一次把檔案推上 GitHub"
 topic: "DevOps"
 summary: "add 是挑選，commit 是存檔，push 才是上傳。"
-order: 20
+order: 44
 ---
 
 ## 流程
