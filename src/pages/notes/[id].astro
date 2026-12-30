@@ -9,4 +9,4 @@ export async function getStaticPaths() {
 const { n } = Astro.props;
 const { Content } = await render(n);
 ---
-<Base title={n.data.title} description={n.data.summary} section="notes"><article class="w art prose"><div class="top" style="padding-bottom:10px"><p style="margin:0"><a href={url('notes/')}>技術筆記</a></p><h1>{n.data.title}</h1><p class="soft">{n.data.summary}</p></div>{n.data.play === 'vpc' && <VpcPlay />}<Content /></article></Base>
+<Base title={n.data.title} description={n.data.summary} section="notes"><article class="w art prose"><div class="top" style="padding-bottom:10px"><p style="margin:0"><a href={url('notes/')}>技術筆記</a></p><h1>{n.data.title}</h1><p class="soft">{n.data.summary}</p></div>{n.data.play === 'vpc' && <VpcPlay />}{n.data.video && <figure><video controls playsinline preload="none" width="1920" height="1080" poster={url(`videos/${n.data.video}.jpg`)} src={url(`videos/${n.data.video}.mp4`)} aria-label={`短片：${n.data.title}`}></video><figcaption>一分鐘短片，有字幕，沒有旁白。</figcaption></figure>}<Content /></article></Base>

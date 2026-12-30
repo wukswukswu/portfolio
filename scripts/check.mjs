@@ -19,7 +19,7 @@ const words = (process.env.PRIVATE_WORDS || '').split(',').map((w) => w.trim().t
 for (const f of files) {
   if (/(^|\/)\.env|\.(pem|key|pfx|pkt)$/i.test(f)) errors.push(`${f}：這種檔案不能上傳`);
   if (words.some((w) => f.toLowerCase().includes(w))) errors.push('有檔名含有不想公開的字');
-  if (f === 'package-lock.json' || /\.(png|jpe?g|webp|gif|ico)$/i.test(f)) continue;
+  if (f === 'package-lock.json' || /\.(png|jpe?g|webp|gif|ico|mp4)$/i.test(f)) continue;
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     if (f !== 'scripts/check.mjs') for (const [name, re] of rules) if (re.test(line)) errors.push(`${f}:${i + 1}：${name}`);
     if (words.some((w) => line.toLowerCase().includes(w))) errors.push(`${f}:${i + 1}：含有不想公開的字`);
