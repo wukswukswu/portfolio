@@ -1,0 +1,161 @@
+---
+// VPC 拖拉遊戲，放在有 play: "vpc" 的筆記最上面
+---
+<section class="vp" id="vp" aria-label="拖拉遊戲：把 VPC 的元件放到正確的位置">
+  <div class="vp-board" id="vp-board">
+    <svg class="vp-hill" viewBox="0 0 600 640" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150C90 95 170 130 270 105S470 75 600 125V640H0Z" fill="var(--h1)" opacity=".6"/><path d="M0 215C120 165 220 215 350 180S520 170 600 200V640H0Z" fill="var(--h2)" opacity=".55"/><path d="M0 420C150 370 300 430 420 400S560 390 600 400V640H0Z" fill="var(--h3)" opacity=".5"/></svg>
+    <div class="vp-sky" data-z="sky"><span class="vp-node" id="vp-n-sky"><i data-i="cloud"></i>網際網路</span></div>
+    <div class="vp-vpc" data-z="vpc"><p class="vp-cap"></p>
+      <div class="vp-gate" data-z="gate"></div>
+      <div class="vp-sub" data-z="pub"><p class="vp-cap"></p><div class="vp-row"></div></div>
+      <div class="vp-sub" data-z="pri"><p class="vp-cap"></p><div class="vp-row"></div></div>
+    </div>
+    <svg class="vp-path" id="vp-path" aria-hidden="true"></svg>
+    <div class="vp-env" id="vp-env" hidden><svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 1h24v16H1z"/><path d="M1 2l12 9 12-9" fill="none"/></svg></div>
+  </div>
+  <div class="vp-dock"><h2 id="vp-step"></h2><p id="vp-say" aria-live="polite"></p><div id="vp-tray"></div></div>
+</section>
+<script is:inline>{
+const root=document.getElementById('vp'),$=i=>document.getElementById('vp-'+i),zone=z=>root.querySelector(`[data-z="${z}"]`);
+const G={
+ cloud:'<path d="M8 23a6 6 0 0 1 .6-12A8 8 0 0 1 24 12.500a5.300 5.300 0 0 1-.6 10.500z"/>',
+ land:'<path d="M4 9h24v16H4z" stroke-dasharray="4 3"/>',
+ pub:'<path d="M4 9h24v16H4zM16 9V3M13 6l3-3 3 3"/>',
+ pri:'<path d="M4 9h24v16H4zM12 17h8v5h-8zM13.500 17v-1.500a2.500 2.500 0 0 1 5 0V17"/>',
+ gate:'<path d="M6 28V12a10 10 0 0 1 20 0v16M3 28h26M16 2v26M12 18v2M20 18v2"/>',
+ nat:'<path d="M5 7h13v18H5zM12 16h16M23 11l5 5-5 5"/>',
+ web:'<path d="M4 15L16 5l12 10M7 13v14h18V13M13 27v-8h6v8"/>',
+ db:'<path d="M6 8c0-5 20-5 20 0v16c0 5-20 5-20 0zM6 8c0 5 20 5 20 0M6 16c0 5 20 5 20 0"/>',
+ sign:'<path d="M16 3v26M11 29h10M16 6h9l3 3-3 3h-9M16 15H7l-3 3 3 3h9"/>'
+};
+const icon=k=>`<svg viewBox="0 0 32 32" aria-hidden="true">${G[k]}</svg>`;
+const P={
+ vpc:{n:'VPC',s:'10.0.0.0/16',i:'land',z:'vpc',ok:'地圍好了。這一段 IP 是自己的，外面看不到。',no:{sky:'網際網路是大家共用的，圍不起來。VPC 要放在下面那塊空地上。'}},
+ pub:{n:'公有子網路',s:'10.0.1.0/24',i:'pub',z:'pub',ok:'公有子網路靠近大門，要給外面看的東西會放這裡。',no:{pri:'這一格不直接對外，要留給私有子網路。',sky:'子網路是從 VPC 裡切出來的，不能放在外面。',vpc:'先要有 VPC，才能從裡面切出子網路。'}},
+ pri:{n:'私有子網路',s:'10.0.2.0/24',i:'pri',z:'pri',ok:'私有子網路離大門最遠，不想被外面碰到的放這裡。',no:{pub:'這一格靠近大門，外面連得進來。私有的要再往裡面放。',sky:'子網路是從 VPC 裡切出來的，不能放在外面。',vpc:'先要有 VPC，才能從裡面切出子網路。'}},
+ igw:{n:'網際網路閘道',s:'整個 VPC 的大門',i:'gate',z:'gate',ok:'大門裝好了。它屬於整個 VPC，不屬於哪一個子網路。',no:{'*':'網際網路閘道是整個 VPC 的大門，要裝在 VPC 的邊界上。'}},
+ nat:{n:'NAT 閘道',s:'替裡面的人出門',i:'nat',z:'pub',ok:'NAT 閘道自己出得去，才能替私有子網路的主機出門。',no:{pri:'放在私有子網路，NAT 閘道自己也出不去，就幫不了別人。',gate:'大門是網際網路閘道的位子。NAT 閘道要待在一個出得去的子網路裡。','*':'NAT 閘道要放進子網路。想想哪一個子網路出得去。'}},
+ web:{n:'網站伺服器',s:'要讓外面看到',i:'web',z:'pub',ok:'網站放在公有子網路，外面的人才連得到。',no:{pri:'放這裡，外面的人就連不到網站了。','*':'伺服器要放進子網路裡才會有 IP。'}},
+ db:{n:'資料庫',s:'只給裡面用',i:'db',z:'pri',ok:'資料庫藏在裡面，網站連得到，外面連不到。',no:{pub:'資料庫不需要給外面看。放在靠近大門的地方，多了一分風險。','*':'資料庫要放進子網路裡才會有 IP。'}},
+ rpub:{n:'路由表',s:'其他都往大門',i:'sign',z:'pub',ok:'有了這行往大門的路由，它才真的是公有子網路。',no:{pri:'掛在這裡，私有子網路的路就直接通往大門，不再是私有的了。','*':'路由表要掛在子網路上。這張指向大門，哪個子網路該用？'}},
+ rpri:{n:'路由表',s:'其他都交給 NAT',i:'sign',z:'pri',ok:'要出門的封包會先交給 NAT 閘道。',no:{pub:'掛在這裡，NAT 閘道出門時又會被指回自己，永遠出不去。','*':'路由表要掛在子網路上。這張指向 NAT 閘道，誰需要它幫忙出門？'}}
+};
+const S=[
+ {t:'先圍地',m:'把 VPC 拖到圖上的空地，再把兩個子網路放進去。也可以先點一下，再點要放的位置。',p:['vpc','pri','pub']},
+ {t:'放東西進去',m:'地切好了。這四樣東西，各自該待在哪裡？',p:['nat','db','igw','web']},
+ {t:'指路',m:'東西都在，封包還不知道往哪走。替兩個子網路掛上路由表。',p:['rpri','rpub']}
+];
+const CAP={vpc:['空地','VPC 10.0.0.0/16'],pub:['靠近大門的一格','公有子網路 10.0.1.0/24'],pri:['最裡面的一格','私有子網路 10.0.2.0/24']};
+const ROW={pub:['nat','web','rpub'],pri:['db','rpri']};
+const TRIP=[
+ {b:'外面的人看網站',go:['sky','igw','web'],back:1,m:'從大門進來，到公有子網路的網站，再把網頁帶回去。'},
+ {b:'資料庫下載更新',go:['db','nat','igw','sky'],back:1,m:'資料庫沒有公有 IP，由 NAT 閘道換上自己的地址，再從大門出去。回來時走同一條路。'},
+ {b:'外面的人連資料庫',go:['sky','igw'],back:0,m:'走到大門就停了。資料庫沒有公有 IP，外面沒有地址可以找到它。'}
+];
+let put,step,pick,miss,trip=0,ghost=null,skip=false;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const say=(t,c='')=>{$('say').textContent=t;$('say').className=c};
+const node=k=>`<span class="vp-node" id="vp-n-${k}">${icon(P[k].i)}${P[k].n}<small>${k[0]==='r'?P[k].s:''}</small></span>`;
+const open=z=>z==='sky'||z==='vpc'||(z==='gate'?step>0:put.has('vpc'));
+const paint=()=>{
+  for(const z of ['vpc','pub','pri']){const e=zone(z);e.classList.toggle('on',put.has(z));e.querySelector('.vp-cap').textContent=CAP[z][+put.has(z)]}
+  for(const z of ['pub','pri','gate'])zone(z).classList.toggle('shut',!open(z));
+  for(const z of ['pub','pri'])zone(z).querySelector('.vp-row').innerHTML=step?ROW[z].map(k=>put.has(k)?node(k):'<span class="vp-hole"></span>').join(''):'';
+  zone('gate').innerHTML=put.has('igw')?node('igw'):'';
+  zone('gate').classList.toggle('on',put.has('igw'));
+  root.querySelectorAll('.vp-here').forEach(e=>e.remove());
+  if(pick)for(const z of ['vpc','gate','pub','pri'])if(open(z)&&!(z==='vpc'&&put.has('vpc'))){const b=document.createElement('button');b.className='vp-here';b.textContent='放這裡';b.setAttribute('aria-label','放到'+({gate:'VPC 的邊界'}[z]||CAP[z][+put.has(z)]));zone(z).append(b)}
+  const end=step===S.length;
+  $('step').textContent=end?'蓋好了，送個封包看看':S[step].t;
+  $('tray').innerHTML=end?TRIP.map((x,i)=>`<button data-trip="${i}">${x.b}</button>`).join('')+'<button data-again class="vp-again">重玩一次</button>':S[step].p.filter(k=>!put.has(k)).map(k=>`<button class="vp-pc" data-p="${k}" aria-pressed="${pick===k}">${icon(P[k].i)}<span>${P[k].n}<small>${P[k].s}</small></span></button>`).join('');
+};
+const reset=()=>{trip++;put=new Set();step=0;pick=null;miss=0;clearPath();paint();say(S[0].m)};
+const drop=(k,z)=>{
+  const p=P[k];pick=null;
+  // 子網路還沒放好前，VPC 裡面一整片都算 VPC
+  if(z===p.z&&open(z)){
+    put.add(k);let t=p.ok;
+    if(S[step].p.every(x=>put.has(x))){step++;t+=step<S.length?' '+S[step].m:miss?` 中間放錯 ${miss} 次，現在都在對的位置了。`:' 一次都沒有放錯。'}
+    paint();say(t,'ok');
+    const e=k==='vpc'||k==='pub'||k==='pri'?zone(k):$('n-'+k);e?.animate?.(still.matches?[]:[{transform:'scale(1.06)',opacity:.4},{transform:'none',opacity:1}],{duration:350,easing:'ease-out'});
+    return true;
+  }
+  miss++;paint();
+  say((z==='vpc'&&put.has('vpc')&&p.no['*']===undefined?(P[k].z==='gate'?'':'已經在 VPC 裡了，再往裡面選一格。'):p.no[z]||p.no['*'])||'這裡不是它的位置，再想想。','no');
+  return false;
+};
+const hit=(x,y)=>{const e=document.elementFromPoint(x,y)?.closest('[data-z]');return e&&root.contains(e)?e.dataset.z:null};
+const hover=z=>root.querySelectorAll('[data-z]').forEach(e=>e.classList.toggle('over',e.dataset.z===z));
+const endDrag=()=>{ghost?.g.remove();ghost?.b.classList.remove('lift');ghost=null;hover(null)};
+$('tray').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.vp-pc');if(!b||e.button||ghost)return;
+  const r=b.getBoundingClientRect(),g=b.cloneNode(true);g.className='vp-pc vp-ghost';g.setAttribute('aria-hidden','true');g.style.width=r.width+'px';
+  ghost={b,g,k:b.dataset.p,id:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,on:false};skip=false;b.setPointerCapture(e.pointerId);
+});
+$('tray').addEventListener('pointermove',e=>{
+  const h=ghost;if(!h||e.pointerId!==h.id)return;
+  if(!h.on){if(Math.hypot(e.clientX-h.x,e.clientY-h.y)<6)return;h.on=true;root.append(h.g);h.b.classList.add('lift')}
+  h.g.style.transform=`translate(${e.clientX-h.dx}px,${e.clientY-h.dy}px)`;
+  if(e.clientY<70)scrollBy(0,-10);else if(e.clientY>innerHeight-30)scrollBy(0,10);
+  hover(hit(e.clientX,e.clientY));
+});
+$('tray').addEventListener('pointerup',e=>{
+  const h=ghost;if(!h||e.pointerId!==h.id)return;const z=h.on?hit(e.clientX,e.clientY):null,on=h.on,k=h.k;endDrag();
+  if(on){skip=true;setTimeout(()=>skip=false);if(z)drop(k,z);else say('放開的地方不在圖上，再拖一次。')}
+});
+$('tray').addEventListener('pointercancel',endDrag);
+const pt=k=>{const b=$('board').getBoundingClientRect(),r=$('n-'+k).querySelector('svg').getBoundingClientRect();return[r.left-b.left+r.width/2,r.top-b.top+r.height/2]};
+const clearPath=()=>{$('path').innerHTML='';$('env').hidden=true;$('env').getAnimations().forEach(a=>a.cancel())};
+const travel=async i=>{
+  const id=++trip,t=TRIP[i];clearPath();say(t.m);
+  const a=t.go.map(pt),d='M'+a.map(p=>p.join(' ')).join('L');
+  $('path').innerHTML=`<path d="${d}" stroke="var(--sun)" stroke-width="9"/><path d="${d}" stroke="${t.back?'var(--green)':'var(--no)'}" stroke-width="2"/>`;
+  root.querySelectorAll('[data-trip]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.trip===i));
+  const all=t.back?[...a,...a.slice(0,-1).reverse()]:a,at=p=>`translate(${p[0]-15}px,${p[1]-10}px)`,env=$('env');
+  env.hidden=false;env.style.transform=at(all.at(-1));if(still.matches)return;
+  for(let n=1;n<all.length;n++){await env.animate([{transform:at(all[n-1])},{transform:at(all[n])}],{duration:850,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});if(id!==trip)return}
+  if(!t.back){const q=at(all.at(-1));env.animate([{transform:q},{transform:q+' translateX(-7px)'},{transform:q+' translateX(7px)'},{transform:q}],{duration:260,iterations:2})}
+};
+root.addEventListener('click',e=>{
+  if(skip)return;const b=e.target.closest('button');
+  if(b?.dataset.p){pick=pick===b.dataset.p?null:b.dataset.p;const k=b.dataset.p;paint();if(pick)say(`拿起「${P[k].n}」了，點圖上要放的位置。`);root.querySelector(`[data-p="${k}"]`).focus({preventScroll:true})}
+  else if(b?.dataset.trip)travel(+b.dataset.trip);
+  else if(b&&'again'in b.dataset){reset();root.scrollIntoView({block:'start'})}
+  else if(pick){const z=e.target.closest('[data-z]')?.dataset.z;if(z){drop(pick,z);root.querySelector('#vp-tray button')?.focus({preventScroll:true})}}
+});
+addEventListener('resize',()=>{trip++;clearPath()});
+root.querySelector('[data-i]').outerHTML=icon('cloud');
+reset();
+}</script>
+<style is:global>
+.vp{--edge:light-dark(#38504a,#8fa79d);--no:light-dark(#96503d,#e6b09d);--mid:color-mix(in srgb,var(--soft),var(--ink) 45%);--card:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:0 32px;margin-top:28px;scroll-margin-top:12px}
+@media(min-width:1040px){.vp{margin-inline:-130px}}
+.vp-board{position:relative;overflow:hidden;background:linear-gradient(var(--s1),var(--s2));padding:0 clamp(10px,3vw,28px) 24px;isolation:isolate}
+.vp-hill{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.vp-sky{height:138px;display:flex;justify-content:center;padding-top:14px}
+.prose .vp p{margin-top:0}
+.vp-vpc,.vp-sub{border:1.5px dashed var(--edge);position:relative;transition:background .25s}
+.vp-vpc{min-height:414px;padding:44px clamp(8px,2vw,20px) 14px;background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.vp-vpc.on{border-style:solid;background:color-mix(in srgb,var(--bg) 42%,transparent)}
+.vp-cap{font-size:14px;line-height:1.6}.vp-vpc>.vp-cap{position:absolute;left:12px;top:8px;max-width:calc(50% - 66px)}.vp-vpc:not(.on)>.vp-cap{inset:0;max-width:none;display:grid;place-items:center;font:600 20px "Noto Serif TC",serif}
+.vp-sub{min-height:164px;padding:8px 10px 12px;margin-top:14px;background:color-mix(in srgb,var(--bg) 35%,transparent)}
+.vp-sub.on{border-style:solid;background:color-mix(in srgb,var(--bg) 72%,transparent)}.shut{visibility:hidden}
+.vp-gate{position:absolute;z-index:2;left:50%;top:0;width:116px;height:76px;margin:-40px 0 0 -58px;border:1.5px dashed var(--edge);background:var(--card);display:grid;place-items:center}.vp-gate.on{border:0;background:none}
+.vp-board .over{background:color-mix(in srgb,var(--sun) 80%,transparent)!important}
+.vp-row{display:flex;justify-content:space-around;gap:6px;margin-top:6px}
+.vp-hole{width:44px;height:44px;margin:8px 0 34px;border:1.5px dashed var(--soft);border-radius:50%}
+.vp-node,.vp-sub>.vp-cap{position:relative;z-index:2}.vp-node{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px;line-height:1.5}.vp-node small{font-size:13px;color:var(--mid)}
+.vp svg:not(.vp-hill,.vp-path){fill:none;stroke:var(--green);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;width:32px;height:32px;flex:none}
+.vp .vp-node>svg{box-sizing:content-box;padding:9px;background:var(--bg);border-radius:50%;margin-bottom:2px;border:1px solid var(--line)}
+.vp-gate .vp-node{background:var(--card);padding:0 8px 2px;white-space:nowrap}
+.vp .vp-path{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;z-index:1}
+.vp-env{position:absolute;left:0;top:0;z-index:3;pointer-events:none}.vp .vp-env svg{width:30px;height:21px;fill:var(--bg);stroke:var(--ink);display:block}
+.vp button{font:inherit;font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);border:1px solid var(--soft);min-height:48px;padding:7px 12px;text-align:left;cursor:pointer}
+.vp button:hover{border-color:var(--green)}.vp button:focus-visible{outline:2px solid var(--green);outline-offset:3px}.vp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vp .vp-pc{display:flex;align-items:center;gap:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.vp-pc small{display:block;font-size:13px;color:var(--mid)}.vp-pc[aria-pressed=true] small{color:inherit}.vp-pc[aria-pressed=true] svg{stroke:var(--bg)!important}
+.vp .vp-pc.lift{opacity:.3}.vp .vp-ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border-color:var(--green);box-shadow:0 10px 24px #0003}
+.vp .vp-here{position:absolute;right:8px;top:8px;z-index:2;min-height:44px;background:var(--ink);color:var(--bg)}.vp-gate .vp-here{inset:0;text-align:center}
+.vp-dock{align-self:start;position:sticky;top:20px}.art .vp h2{margin:0 0 8px;font-size:24px}#vp-say{min-height:7em;line-height:1.8}#vp-say.no{color:var(--no)}#vp-say.ok{color:var(--green)}
+#vp-tray{display:grid;gap:10px;margin-top:12px}.vp .vp-again{border-style:dashed}
+@media(max-width:720px){.vp{grid-template-columns:minmax(0,1fr);margin-inline:calc(-1*max(24px,5vw))}.vp-dock{top:auto;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px 14px}.art .vp h2{font-size:18px;margin:0}#vp-say{min-height:5.1em;line-height:1.7;font-size:15px}#vp-tray{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.vp .vp-pc{gap:8px;padding:5px 8px}.vp-sub{min-height:156px}}
+</style>
