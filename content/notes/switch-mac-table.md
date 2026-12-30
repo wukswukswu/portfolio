@@ -3,6 +3,7 @@ title: "Switch 怎麼知道要送去哪個孔"
 topic: "網路"
 summary: "先記住誰從哪個孔進來，再查表送出去。查不到，就每個孔都送。"
 order: 3
+video: "switch-mac-table"
 ---
 
 ## 三種設備的差別

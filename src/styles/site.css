@@ -39,4 +39,5 @@ code,pre{font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px}pre{margi
 @media(max-width:720px){.list>li,.nt section{grid-template-columns:minmax(0,1fr)}nav{gap:0 18px}.to-home{display:none}.map{padding:16px 10px}.map text{font-size:15px}.map .ip{font-size:14px}}
 .prose h2{margin:56px 0 12px}.prose p,.prose pre,.prose .astro-code,.prose table,.prose ul,.prose ol{margin-top:18px}.prose h2+p{margin-top:0}.prose ul{list-style:disc;padding-left:1.4em}.prose ol{list-style:decimal;padding-left:1.4em}.prose img{height:auto;margin-top:18px}.prose .astro-code{background:var(--pale)!important}
 .art h1{word-break:keep-all;overflow-wrap:anywhere}.prose table{display:block;overflow-x:auto}
+.art video{display:block;width:100%;height:auto;aspect-ratio:16/9;border:1px solid var(--line)}
 .note-body{padding-bottom:96px}
