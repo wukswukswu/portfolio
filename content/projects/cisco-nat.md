@@ -2,7 +2,7 @@
 title: "讓總公司連得出去，外面連得進來"
 kind: "Cisco Packet Tracer 實作"
 summary: "兩個 VLAN 要上網，DMZ 的伺服器要對外服務。在同一台 Cisco 路由器上設定三種 NAT，並逐項測試。"
-order: 3
+order: 4
 diagram: "nat"
 ---
 

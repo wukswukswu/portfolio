@@ -2,7 +2,7 @@
 title: "替整座虛擬機房搬家"
 kind: "VMware 實作"
 summary: "把 AD、兩台 ESXi、vCenter 和 iSCSI 儲存搬到新的網段，網域名稱也一起換。重點是先後順序，還有卡住時先查哪裡。"
-order: 4
+order: 5
 ---
 
 ## 這座機房長什麼樣子
